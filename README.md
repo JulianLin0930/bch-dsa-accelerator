@@ -1,8 +1,8 @@
-# BCH 錯誤更正硬體加速器：用 DSA 的角度分析
+# BCH 錯誤更正硬體加速器：t 該選多少？
 
-計算機結構 Bonus Demo，對應 Chapter 7: Domain-Specific Architectures。
+計算機結構 Bonus Demo，對應 Lecture 1 的設計取捨與 Amdahl's Law，以及 Chapter 7: Domain-Specific Architectures。
 
-這個專案是一個只做一件事的硬體：修正 PUF（晶片指紋）讀取時的錯誤 bit。它使用 BCH 碼，每 128 bit 最多修正 14 個錯誤，已在 Nexys A7-50T FPGA 上以 100 MHz 測試。專案比較同一件工作用硬體和軟體各要多久，並用 Chapter 7 的設計原則分析結果。
+這個專案是一個只做一件事的硬體：修正 PUF（晶片指紋）讀取時的錯誤 bit。它使用 BCH 碼，每 128 bit 最多修正 14 個錯誤，已在 Nexys A7-50T FPGA 上以 100 MHz 測試。專案要回答的問題是：BCH 最多能修正的錯誤數 t 該選多少？t 越大越可靠，但電路越大、要存的 helper 也越多。選好 t 之後，再比較硬體和軟體的時間，並用 Chapter 7 的設計原則分析。
 
 ## 執行
 
@@ -19,6 +19,12 @@ python3 run_demo.py
 
 最後三項都顯示 `PASS` 就是成功。加上 `--cpu-ghz 4.5`（換成你的 CPU 時脈）可以估算 CPU cycles。
 
+比較不同的 t（約幾秒，只需要 Python）：
+
+```bash
+python3 compare_t.py
+```
+
 ## 安裝
 
 需要 Python 3.8 以上，不需要額外套件，也不需要 FPGA 板子。第 2 步需要 Icarus Verilog，第 3 步需要 C 編譯器；沒安裝時會顯示 `SKIPPED`，其他步驟照常執行。
@@ -28,7 +34,21 @@ python3 run_demo.py
 | GitHub Codespaces、Ubuntu、WSL | `sudo apt-get update && sudo apt-get install -y iverilog gcc` |
 | macOS | `xcode-select --install`，再執行 `brew install icarus-verilog` |
 
-## 結果
+## t 該選多少
+
+| | t = 10 | t = 13 | **t = 14** | t = 16 | t = 18 |
+| --- | --- | --- | --- | --- | --- |
+| 65～69 °C 成功率 | 91.15% | 98.65% | **99.45%** | 99.90% | 100% |
+| 2,000 組中的失敗數 | 177 | 27 | **11** | 2 | 0 |
+| Helper bits | 76 | 100 | **108** | 124 | 124 |
+| 剩餘秘密上限（bit） | 52 | 28 | **20** | 4 | 4 |
+| 解碼器 LUT | 1,672 | 2,020 | **2,183** | 2,447 | 2,702 |
+
+選 t = 14，因為它是測過的 t 裡面，高溫成功率超過 99% 的最小值。再加大到 16，2,000 組只再少 9 組失敗，秘密上限卻從 20 bit 降到 4 bit。
+
+99% 是自訂的門檻。t = 14 是板子上實際修正的結果；其他 t 的成功率由同一批上板 response 計算。
+
+## 硬體和軟體的時間
 
 硬體時間由 cycles 和 100 MHz 時脈算出。軟體時間在 GitHub Codespaces（AMD EPYC 7763）單一執行緒上量測，換一台電腦數字會不同。
 
@@ -46,7 +66,7 @@ python3 run_demo.py
 
 | 原則 | 這個設計 |
 | --- | --- |
-| 1. 專用記憶體 | 板子上的完整系統把 helper、參考值、紀錄分開放在 Block RAM，沒有 cache |
+| 1. 專用記憶體 | 部分符合：整個系統用 Block RAM（在同學的主電路），沒有 cache；解碼器本身只用暫存器 |
 | 2. 省下的資源用在運算 | 不取指令、不做分支預測，面積用在 GF(2⁸) 乘法器 |
 | 3. 簡單的平行化 | 15 個乘法器同時運作，syndrome 每 cycle 處理 2 bit |
 | 4. 縮小資料寬度 | 運算都是 8 bit |
@@ -54,21 +74,22 @@ python3 run_demo.py
 
 它不能執行程式，所以是遵循 DSA 原則的固定功能加速器，不是可程式化的 DSA 處理器。
 
-## 和其他課程章節的關係
+## 和課程的關係
 
-| 課程內容 | 在這個設計裡 |
-| --- | --- |
-| 執行時間 = cycles × 週期（Lecture 0） | 重建一次 4,496 cycles × 10 ns = 45 µs |
-| 移位再相加的乘法器（Lecture 4-1） | GF(2⁸) 乘法做法相同，但加法換成 XOR，沒有進位 |
-| Control unit（Lecture 4-2） | 由 6 狀態的狀態機產生控制訊號，不是由指令決定 |
-| 最長路徑決定時脈（Lecture 4-2） | 100 MHz 下還有 0.468 ns 餘裕 |
-| Structural hazard（Lecture 4-2） | Berlekamp–Massey 的三個步驟共用乘法器，排在不同 cycle |
-| Amdahl's Law | 解碼只佔 8.9%，所以選擇省面積 |
+| 設計時的問題 | 課程觀念 | 這個設計的答案 |
+| --- | --- | --- |
+| t 該選多少？ | 在成本、功耗、可用性的限制下設計（Lecture 1） | t = 14，可靠度和成本的平衡 |
+| 為什麼能修正錯誤？ | 用多餘的 bit 提升可靠度，ECC（Lecture 1） | 多存 108 bit 的 helper |
+| 解碼要再加速嗎？ | Amdahl's Law（Lecture 1） | 不用，整體最多只快 1.098 倍，所以選擇省面積 |
+| 時脈能跑多快？ | 最長路徑決定時脈（Lecture 4-2） | 100 MHz 下還有 0.468 ns 餘裕 |
+| 專用硬體怎麼設計？ | 五個 DSA 原則（Chapter 7） | 三個符合，一個部分符合，一個不符合 |
 
 ## 檔案
 
 | 路徑 | 內容 |
 | --- | --- |
+| `run_demo.py` | 一次執行所有檢查 |
+| `compare_t.py` | 比較不同 t 的成功率和成本 |
 | `rtl/` | 加速器電路：`bch_encoder.v`、`bch_decoder.v`、GF(2⁸) 運算、參數表 |
 | `sim/tb_bch.v` | 模擬用的 testbench |
 | `model/` | Python 參考模型、測試向量產生器 |
@@ -78,6 +99,6 @@ python3 run_demo.py
 
 ## 來源
 
-- 上板測試用的 PUF 電路和主電路是實驗室同學的設計，沒有放在這裡。`board_data/` 是在他的設計上量到的資料，`hardware_reports/` 的面積和功耗也包含他的電路。
+- 上板測試用的 PUF 電路和主電路有使用到實驗室同學的設計，沒有放在這裡。`board_data/` 是在他的設計上量到的資料，`hardware_reports/` 的面積和功耗也包含他的電路。
 - P. H. Nguyen, D. P. Sahoo, C. Jin, K. Mahmood, U. Rührmair, M. van Dijk, "The Interpose PUF: Secure PUF Design against State-of-the-art Machine Learning Attacks", TCHES 2019(4), pp. 243–290.（PUF 架構的出處）
 - 李淑敏教授，計算機結構課程投影片，Chapter 7: Domain-Specific Architectures（v6）。
