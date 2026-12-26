@@ -118,6 +118,6 @@ python3 compare_t.py
 
 **參考專案與工具**
 
-- 實驗室同學的 iPUF + SECDED FPGA 專案：上板測試以這個專案為基礎，SECDED 換成 BCH。
+- 實驗室同學iPUF+SECDED FPGA專案：上板測試以這個專案為基礎，SECDED換成BCH。
 - Icarus Verilog：電路模擬。https://github.com/steveicarus/iverilog
 - AMD Vivado 2024.1：合成、實作和燒錄。
