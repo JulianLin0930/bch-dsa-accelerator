@@ -97,9 +97,7 @@ python3 compare_t.py
 | `board_data/` | 2026-12-21 在板子上量到的 UART 紀錄，四種溫度 |
 | `hardware_reports/` | 各個 t 的 Vivado 2024.1 實作結果 |
 
-## 來源
-
-- 上板測試用的 PUF 電路和主電路有使用到實驗室同學的設計，沒有放在這裡。`board_data/` 是在他的設計上量到的資料，`hardware_reports/` 的面積和功耗也包含他的電路。
+- 上板測試用的 PUF 電路和主電路有使用到lab同學(Jason Yeh)的設計，沒有放在這裡。`board_data/` 是在他的設計上量到的資料，`hardware_reports/` 的面積和功耗也包含他的電路。
 
 ## 參考資料
 
@@ -120,4 +118,4 @@ python3 compare_t.py
 
 - Icarus Verilog：電路模擬。https://github.com/steveicarus/iverilog
 - AMD Vivado 2024.1：合成、實作和燒錄。
-- lab同學iPUF+SECDED之FPGA專案：上板測試以這個專案為基礎，SECDED換成BCH。
+- lab同學(Jason Yeh)iPUF+SECDED之FPGA專案：上板測試以這個專案為基礎，SECDED換成BCH。
