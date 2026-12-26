@@ -106,9 +106,14 @@ python3 compare_t.py
 **論文與書籍**
 
 1. P. H. Nguyen, D. P. Sahoo, C. Jin, K. Mahmood, U. Rührmair, M. van Dijk, "The Interpose PUF: Secure PUF Design against State-of-the-art Machine Learning Attacks", IACR TCHES 2019(4), pp. 243–290. https://doi.org/10.13154/tches.v2019.i4.243-290 （PUF 架構的出處）
+   - 論文 PDF（作者公開版）：https://eprint.iacr.org/2018/350.pdf
+   - 作者的 GitHub：https://github.com/scluconn/DA_PUF_Library
+   - 作者 GitHub 上的教學 PDF：https://github.com/scluconn/DA_PUF_Library/blob/master/IPUF_tutorial.pdf
 2. R. C. Bose, D. K. Ray-Chaudhuri, "On a class of error correcting binary group codes", Information and Control 3(1), pp. 68–79, 1960. https://doi.org/10.1016/s0019-9958(60)90287-4 （BCH 碼）
+   - 出版社公開頁面，可按 View PDF：https://www.sciencedirect.com/science/article/pii/S0019995860902874
 3. E. R. Berlekamp, *Algebraic Coding Theory*, McGraw-Hill, 1968.（解碼第二步：Berlekamp–Massey）
 4. J. L. Massey, "Shift-register synthesis and BCH decoding", IEEE Trans. Information Theory 15(1), pp. 122–127, 1969. https://doi.org/10.1109/TIT.1969.1054260 （解碼第二步：Berlekamp–Massey）
+   - PDF（Stanford 課程網站）：https://crypto.stanford.edu/~mironov/cs359/massey.pdf
 5. R. T. Chien, "Cyclic decoding procedures for Bose-Chaudhuri-Hocquenghem codes", IEEE Trans. Information Theory 10(4), pp. 357–363, 1964. https://doi.org/10.1109/TIT.1964.1053699 （解碼第三步：Chien search）
 
 **參考專案與工具**
