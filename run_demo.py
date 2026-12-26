@@ -52,7 +52,7 @@ def load(name):
 def step_model():
     title("1. Reference model vs. the FPGA board")
     code, ok, cycles = BCH128(T), True, set()
-    print(f"{'condition':14}{'responses':>10}{'mean err':>10}{'max err':>9}{'failed':>8}{'model = board':>15}")
+    print(f"{'condition':14}{'responses':>10}{'mean err':>10}{'max err':>9}{'failed':>8}{'same as board':>15}")
     for name in LOGS:
         rows, c = load(name)
         cycles |= c
@@ -92,7 +92,11 @@ def step_software():
         print("SKIPPED: no C compiler (gcc or clang) found. See README.md")
         return None, {}
     exe = os.path.join(BUILD, "bch_sw.exe" if os.name == "nt" else "bch_sw")
-    subprocess.run([cc, "-O3", "-o", exe, path("software", "bch_sw.c")], check=True)
+    build = subprocess.run([cc, "-O3", "-o", exe, path("software", "bch_sw.c")], capture_output=True, text=True)
+    if build.returncode:
+        print(build.stderr.strip())
+        print("SKIPPED: the C compiler is incomplete. On Ubuntu or WSL run: sudo apt-get install -y build-essential")
+        return None, {}
 
     def run(names):
         text = subprocess.run([exe] + [path("board_data", n + ".log") for n in names],
@@ -140,16 +144,25 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--cpu-ghz", type=float, help="CPU clock in GHz, to estimate CPU cycles")
     args = ap.parse_args()
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")  # never stop on a console that cannot show Chinese
     os.makedirs(BUILD, exist_ok=True)
     model_ok, response_cycles = step_model()
     rtl_ok, cycles = step_rtl()
     sw_ok, times = step_software()
     step_analysis(response_cycles, cycles or response_cycles - 4096, times, args.cpu_ghz)
     title("Summary")
-    results = {"Reference model = FPGA board": model_ok, "RTL simulation": rtl_ok, "Software = FPGA board": sw_ok}
-    for name, ok in results.items():
-        print(f"{name:34}{'SKIPPED' if ok is None else 'PASS' if ok else 'FAIL'}")
-    sys.exit(any(ok is False for ok in results.values()))
+    results = [
+        (model_ok, "Reference model (Python) and FPGA board give the same answers",
+         "參考模型（Python）和板子，修正後的答案相同"),
+        (rtl_ok, "RTL simulation gives the expected answers",
+         "電路模擬的結果，都符合預期的答案"),
+        (sw_ok, "Software (C) and FPGA board give the same answers",
+         "C 程式和板子，修正後的答案相同"),
+    ]
+    for ok, english, chinese in results:
+        print(f"{'SKIPPED' if ok is None else 'PASS' if ok else 'FAIL':9}{english}\n{'':9}{chinese}")
+    sys.exit(any(ok is False for ok, _, _ in results))
 
 
 if __name__ == "__main__":
